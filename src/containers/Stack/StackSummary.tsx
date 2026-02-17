@@ -21,92 +21,78 @@ import {
   Card,
   CardBody,
   CardTitle,
-  DataList,
-  DataListCell,
-  DataListItem,
-  DataListItemCells,
-  DataListItemRow,
+  DescriptionList,
+  DescriptionListGroup,
+  DescriptionListTerm,
+  DescriptionListDescription,
+  Label,
   Spinner
 } from '@patternfly/react-core'
 
-import { GetStacksWitdIdLike } from '../../api/query/things'
+import { GetStacksWithIdLike } from '../../api/query/things'
+import { detectStackType } from '../../utils/stackUtils'
 
 import { useHistory } from 'react-router-dom'
 
+const STACK_TYPE_COLORS: Record<string, 'blue' | 'green' | 'purple' | 'grey' | 'orange'> = {
+  declarative: 'blue',
+  native: 'green',
+  workspace: 'purple',
+  legacy: 'grey',
+  script: 'orange',
+}
+
 const StackSummary = () => {
   const navigation = useHistory()
-  const [summary, setSummary] = useState({ types: ['ai.composiv.sandbox.f1tenth:Stack:1.0.0'], size: 0 })
-  const { data, status, error } = GetStacksWitdIdLike({ nameLike: '' })
+  const [typeCounts, setTypeCounts] = useState<Record<string, number>>({})
+  const { data, status } = GetStacksWithIdLike({ nameLike: '' })
 
   useEffect(() => {
-    console.log(data)
-    if (data?.data) {
-      const { types } = summary
-      setSummary({ types, size: data?.data?.items?.length })
+    if (data?.data?.items) {
+      const counts: Record<string, number> = {}
+      for (const stack of data.data.items) {
+        const props = stack.features?.stack?.properties || {}
+        const stackType = detectStackType(props)
+        counts[stackType] = (counts[stackType] || 0) + 1
+      }
+      setTypeCounts(counts)
     }
   }, [data])
 
-  return (
-        <Card
-          isSelectableRaised
-          onClick={() => {
-            navigation.push({
-              pathname: '/stack'
-            })
-          }}
-          style={{
-            textAlign: 'left',
-            margin: '10px'
-          }}
-          component="div"
-        >
-          <CardTitle
-            style={{
-              textAlign: 'center',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              fontWeight: 500,
-              background: 'black',
-              color: 'white'
-            }}
-          >
-            Stacks { status === 'loading' ? <Spinner isSVG size="lg" aria-label="Getting Stacks" /> : null }
-          </CardTitle>
-          <CardBody>
-            <DataList aria-label="Compact data list example" isCompact>
-              <DataListItem aria-labelledby="compact-item1">
-                <DataListItemRow>
-                  <DataListItemCells
-                    dataListCells={[
-                      <DataListCell key="primary content">
-                        <span id="compact-item1"># of Types</span>
-                      </DataListCell>,
-                      <DataListCell key="secondary content">
-                         { error || summary.types.length}
-                      </DataListCell>
-                    ]}
-                  />
-                </DataListItemRow>
-              </DataListItem>
-              <DataListItem aria-labelledby="compact-item1">
-                <DataListItemRow>
-                  <DataListItemCells
-                    dataListCells={[
-                      <DataListCell key="primary content">
-                        <span id="compact-item1"># of Stacks</span>
-                      </DataListCell>,
-                      <DataListCell key="secondary content">
-                        { error || summary.size}
-                      </DataListCell>
-                    ]}
-                  />
-                </DataListItemRow>
-              </DataListItem>
-            </DataList>
-          </CardBody>
+  const totalStacks = data?.data?.items?.length || 0
+  const typeEntries = Object.entries(typeCounts).sort(([, a], [, b]) => b - a)
 
-        </Card>
+  return (
+    <Card
+      isSelectableRaised
+      className="muto-card-clickable"
+      onClick={() => {
+        navigation.push({ pathname: '/stack' })
+      }}
+      component="div"
+    >
+      <CardTitle className="muto-card-header">
+        Stacks {status === 'loading' ? <Spinner isSVG size="sm" aria-label="Getting Stacks" /> : null}
+      </CardTitle>
+      <CardBody>
+        <DescriptionList isHorizontal isCompact>
+          <DescriptionListGroup>
+            <DescriptionListTerm>Total</DescriptionListTerm>
+            <DescriptionListDescription><strong>{totalStacks}</strong></DescriptionListDescription>
+          </DescriptionListGroup>
+          {typeEntries.map(([type, count]) => (
+            <DescriptionListGroup key={type}>
+              <DescriptionListTerm>
+                <Label color={STACK_TYPE_COLORS[type] || 'grey'}>
+                  {type}
+                </Label>
+              </DescriptionListTerm>
+              <DescriptionListDescription>{count}</DescriptionListDescription>
+            </DescriptionListGroup>
+          ))}
+        </DescriptionList>
+      </CardBody>
+    </Card>
   )
 }
 

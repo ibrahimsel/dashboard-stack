@@ -26,13 +26,15 @@ import {
 const CustomHeader = ({ title, description, extras, banner }) => {
   return (
     <>
-      <Banner isSticky>
-        {banner}
-      </Banner>
+      {banner && (
+        <Banner isSticky>
+          {banner}
+        </Banner>
+      )}
       <PageSection variant={PageSectionVariants.light}>
         <TextContent>
           <Text component="h1">{title}</Text>
-          <Text component="p">
+          <Text component="p" style={{ color: '#6F6F6F' }}>
             {description}
           </Text>
           {extras}

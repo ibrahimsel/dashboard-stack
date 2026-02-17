@@ -24,7 +24,7 @@ export function things (filter) {
   return axios.get(`/api/2/search/things?filter=${filter}`)
 }
 
-export function GetStacksWitdIdLike ({ nameLike }) {
+export function GetStacksWithIdLike ({ nameLike }) {
   return useQuery({
     queryKey: ['s_stacklist_like', nameLike],
     queryFn: () => things(`and(${SFILTER}, like(thingId,"*${nameLike}*"))`),
@@ -32,3 +32,6 @@ export function GetStacksWitdIdLike ({ nameLike }) {
     cacheTime: 1000
   })
 }
+
+// Keep old name as alias for backward compatibility with other micro-frontends
+export const GetStacksWitdIdLike = GetStacksWithIdLike
